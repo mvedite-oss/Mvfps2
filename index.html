@@ -79,9 +79,10 @@
         <div id="admin-instructions" class="admin-card" hidden>
           <h3>Publicar uma versão</h3>
           <p>
-            Na página do GitHub, entre na sua conta, crie uma Release, escolha
-            uma tag como <strong>v1.0.1</strong> e anexe o jogo e o tutorial.
-            Depois de publicar, a versão aparece aqui automaticamente.
+            Crie uma Release no GitHub e anexe o arquivo do jogo e o vídeo
+            tutorial do seu celular. No seletor de arquivos, escolha
+            <strong>Galeria</strong>, <strong>Fotos</strong> ou
+            <strong>Vídeos</strong>, conforme aparecer no aparelho.
           </p>
           <p class="security-note">
             A senha abre este painel, mas não protege o site. O GitHub protege
@@ -94,8 +95,10 @@
             rel="noopener noreferrer"
           >Abrir página para publicar</a>
           <p class="muted">
-            Use arquivos de jogo .zip, .apk, .exe, .7z ou .rar e um tutorial
-            em vídeo .mp4 ou .webm. As versões antigas continuam no catálogo.
+            O vídeo deve ser .mp4 ou .webm. Se não aparecer na Galeria, toque em
+            Procurar arquivos e encontre o vídeo no armazenamento do celular.
+            Publique a Release e depois toque em Atualizar no catálogo.
+            As versões antigas continuam disponíveis.
           </p>
         </div>
       </section>
@@ -118,7 +121,8 @@
           ×
         </button>
       </div>
-      <video id="tutorial-video" controls playsinline></video>
+      <video id="tutorial-video" controls playsinline hidden></video>
+      <div id="tutorial-player" class="tutorial-player" hidden></div>
       <p id="tutorial-error" class="form-status" role="status" hidden></p>
       <p id="tutorial-hint" class="muted">
         Assista ao tutorial até o fim para liberar o download.

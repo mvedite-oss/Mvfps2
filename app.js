@@ -2,6 +2,8 @@ const RELEASES_URL =
   "https://api.github.com/repos/mvedite-oss/Mvfps2/releases?per_page=100";
 const GAME_EXTENSIONS = /\.(zip|apk|exe|7z|rar)$/i;
 const VIDEO_EXTENSIONS = /\.(mp4|webm|m4v|ogv)$/i;
+const YOUTUBE_URL_PATTERN =
+  /https?:\/\/(?:www\.)?(?:youtube\.com\/[^\s)<>"']+|youtu\.be\/[^\s)<>"']+)/gi;
 
 const featured = document.querySelector("#featured-version");
 const versionList = document.querySelector("#version-list");
@@ -18,9 +20,59 @@ const tutorialVideo = document.querySelector("#tutorial-video");
 const tutorialTitle = document.querySelector("#tutorial-title");
 const tutorialHint = document.querySelector("#tutorial-hint");
 const tutorialError = document.querySelector("#tutorial-error");
+const tutorialPlayerElement = document.querySelector("#tutorial-player");
 const downloadLink = document.querySelector("#download-link");
 
 const ADM_PASSWORD = "360";
+let youtubeApiPromise;
+let youtubePlayer;
+
+function getYouTubeVideoId(text = "") {
+  for (const match of text.matchAll(YOUTUBE_URL_PATTERN)) {
+    try {
+      const url = new URL(match[0].replace(/[.,;]+$/, ""));
+      let videoId = "";
+      if (url.hostname === "youtu.be") {
+        videoId = url.pathname.split("/").filter(Boolean)[0] || "";
+      } else if (url.hostname.endsWith("youtube.com")) {
+        videoId =
+          url.searchParams.get("v") ||
+          url.pathname.match(/^\/(?:embed|shorts|live)\/([^/?]+)/)?.[1] ||
+          "";
+      }
+      if (/^[A-Za-z0-9_-]{11}$/.test(videoId)) return videoId;
+    } catch {
+      // Ignore malformed links in release notes.
+    }
+  }
+  return null;
+}
+
+function loadYouTubeApi() {
+  if (window.YT?.Player) return Promise.resolve(window.YT);
+  if (youtubeApiPromise) return youtubeApiPromise;
+
+  youtubeApiPromise = new Promise((resolve, reject) => {
+    const previousCallback = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      previousCallback?.();
+      resolve(window.YT);
+    };
+    const script = document.createElement("script");
+    script.src = "https://www.youtube.com/iframe_api";
+    script.onerror = () => {
+      youtubeApiPromise = null;
+      reject(new Error("Não foi possível carregar o player do YouTube."));
+    };
+    document.head.append(script);
+  });
+  return youtubeApiPromise;
+}
+
+function unlockDownload() {
+  downloadLink.hidden = false;
+  tutorialHint.textContent = "Tutorial concluído. Seu download está liberado.";
+}
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => {
@@ -63,6 +115,11 @@ function showSiteError(message) {
 
 function openTutorial(version) {
   tutorialVideo.pause();
+  youtubePlayer?.destroy();
+  youtubePlayer = null;
+  tutorialPlayerElement.replaceChildren();
+  tutorialPlayerElement.hidden = true;
+  tutorialVideo.hidden = true;
   tutorialVideo.removeAttribute("src");
   tutorialVideo.load();
   tutorialError.hidden = true;
@@ -72,10 +129,39 @@ function openTutorial(version) {
   downloadLink.removeAttribute("download");
   tutorialHint.textContent = "Assista ao tutorial até o fim para liberar o download.";
   tutorialTitle.textContent = `Tutorial ${version.name} ${version.version}`;
-  tutorialVideo.src = version.tutorial.browser_download_url;
   downloadLink.href = version.game.browser_download_url;
   downloadLink.download = version.game.name;
   tutorialDialog.showModal();
+
+  if (version.tutorial.youtubeId) {
+    tutorialPlayerElement.hidden = false;
+    loadYouTubeApi()
+      .then((YT) => {
+        youtubePlayer = new YT.Player(tutorialPlayerElement, {
+          videoId: version.tutorial.youtubeId,
+          playerVars: { playsinline: 1, origin: window.location.origin },
+          events: {
+            onReady: (event) => event.target.playVideo(),
+            onStateChange: (event) => {
+              if (event.data === YT.PlayerState.ENDED) unlockDownload();
+            },
+            onError: () => {
+              tutorialError.textContent =
+                "O YouTube não conseguiu reproduzir este vídeo. Confira se ele está público ou não listado.";
+              tutorialError.hidden = false;
+            },
+          },
+        });
+      })
+      .catch((error) => {
+        tutorialError.textContent = error.message;
+        tutorialError.hidden = false;
+      });
+    return;
+  }
+
+  tutorialVideo.hidden = false;
+  tutorialVideo.src = version.tutorial.asset.browser_download_url;
   tutorialVideo.play().catch(() => {
     tutorialHint.textContent = "Pressione play para assistir ao tutorial.";
   });
@@ -87,9 +173,10 @@ function getVersion(release) {
   );
   if (!game) return null;
 
-  const tutorial = release.assets.find((asset) =>
+  const tutorialAsset = release.assets.find((asset) =>
     VIDEO_EXTENSIONS.test(asset.name),
   );
+  const youtubeId = getYouTubeVideoId(release.body);
   const version = release.tag_name.replace(/^v/i, "");
   const releaseName = release.name || "MV FPS";
   const name = releaseName.replace(/\s+v?\d[\w.-]*$/i, "").trim() || "MV FPS";
@@ -99,7 +186,11 @@ function getVersion(release) {
     name,
     version,
     game,
-    tutorial,
+    tutorial: youtubeId
+      ? { youtubeId }
+      : tutorialAsset
+        ? { asset: tutorialAsset }
+        : null,
     created_at: release.published_at || release.created_at,
   };
 }
@@ -200,12 +291,13 @@ adminLogin.addEventListener("submit", (event) => {
 
 document.querySelector("#close-tutorial").addEventListener("click", () => {
   tutorialVideo.pause();
+  youtubePlayer?.destroy();
+  youtubePlayer = null;
   tutorialDialog.close();
 });
 
 tutorialVideo.addEventListener("ended", () => {
-  downloadLink.hidden = false;
-  tutorialHint.textContent = "Tutorial concluído. Seu download está liberado.";
+  unlockDownload();
 });
 
 tutorialVideo.addEventListener("error", () => {
@@ -216,6 +308,9 @@ tutorialVideo.addEventListener("error", () => {
 
 tutorialDialog.addEventListener("close", () => {
   tutorialVideo.pause();
+  youtubePlayer?.destroy();
+  youtubePlayer = null;
+  tutorialPlayerElement.replaceChildren();
 });
 
 refreshButton.addEventListener("click", async () => {

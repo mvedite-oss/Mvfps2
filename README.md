@@ -11,8 +11,10 @@ banco de dados, configuração de chaves ou serviço externo.
 2. Crie uma tag para a versão, por exemplo `v1.0.1`, e dê à publicação um nome
    como `MV FPS v1.0.1`.
 3. Anexe o arquivo do jogo (`.zip`, `.apk`, `.exe`, `.7z` ou `.rar`) e o vídeo
-   tutorial (`.mp4` ou `.webm`).
-4. Publique a Release. Clique em **Atualizar** no catálogo para ver a nova
+   tutorial (`.mp4` ou `.webm`) à Release. No celular, use o seletor de arquivos
+   para escolher o vídeo da Galeria/Fotos. Se ele não aparecer, toque em
+   **Procurar arquivos** e encontre-o no armazenamento do aparelho.
+5. Publique a Release. Clique em **Atualizar** no catálogo para ver a nova
    versão junto com as anteriores.
 
 Na página pública, a pessoa assiste ao vídeo tutorial até o final para liberar
