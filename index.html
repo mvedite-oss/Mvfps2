@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Catálogo oficial de versões do jogo MV FPS."
+    />
+    <meta name="theme-color" content="#090b0d" />
+    <title>MV FPS — Catálogo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="config.js"></script>
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="MV FPS início">MV<span>FPS</span></a>
+      <button class="text-button" id="admin-toggle" type="button">ADM</button>
+    </header>
+
+    <main class="page">
+      <section class="hero" aria-labelledby="game-title">
+        <p class="eyebrow">JOGO DE TIRO EM PRIMEIRA PESSOA</p>
+        <h1 id="game-title">MV FPS</h1>
+        <p class="hero-copy">
+          Entre no jogo. Confira o tutorial e baixe a versão mais recente.
+        </p>
+        <div id="featured-version" class="featured-version">
+          <p class="muted">Carregando catálogo…</p>
+        </div>
+      </section>
+
+      <section class="versions-section" aria-labelledby="versions-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">CATÁLOGO</p>
+            <h2 id="versions-title">Todas as versões</h2>
+          </div>
+          <span id="version-count" class="version-count"></span>
+        </div>
+        <div id="version-list" class="version-list" aria-live="polite"></div>
+      </section>
+
+      <section id="admin-panel" class="admin-panel" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">ÁREA RESTRITA</p>
+            <h2>Painel ADM</h2>
+          </div>
+          <button id="sign-out" class="outline-button" type="button" hidden>
+            Sair
+          </button>
+        </div>
+
+        <form id="login-form" class="admin-card" hidden>
+          <h3>Entrar como administrador</h3>
+          <label>
+            E-mail
+            <input name="email" type="email" autocomplete="username" required />
+          </label>
+          <label>
+            Senha
+            <input
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
+          </label>
+          <button class="primary-button" type="submit">Entrar</button>
+        </form>
+
+        <form id="publish-form" class="admin-card" hidden>
+          <h3>Publicar nova versão</h3>
+          <p class="muted">
+            As versões anteriores continuam disponíveis no catálogo.
+          </p>
+          <div class="form-grid">
+            <label>
+              Nome do jogo
+              <input
+                name="name"
+                type="text"
+                maxlength="100"
+                placeholder="MV FPS"
+                required
+              />
+            </label>
+            <label>
+              Versão
+              <input
+                name="version"
+                type="text"
+                maxlength="40"
+                placeholder="1.0.0"
+                required
+              />
+            </label>
+          </div>
+          <label>
+            Arquivo do jogo
+            <input
+              name="game"
+              type="file"
+              accept=".zip,.apk,.exe,.7z,.rar,application/zip,application/vnd.android.package-archive"
+              required
+            />
+          </label>
+          <label>
+            Vídeo tutorial
+            <input name="tutorial" type="file" accept="video/*" required />
+          </label>
+          <button class="primary-button" type="submit">
+            Publicar versão
+          </button>
+          <p id="admin-status" class="form-status" role="status"></p>
+        </form>
+      </section>
+
+      <p id="site-status" class="site-status" role="status"></p>
+    </main>
+
+    <dialog id="tutorial-dialog" class="tutorial-dialog">
+      <div class="dialog-header">
+        <div>
+          <p class="eyebrow">ANTES DE INSTALAR</p>
+          <h2 id="tutorial-title">Tutorial MV FPS</h2>
+        </div>
+        <button
+          id="close-tutorial"
+          class="close-button"
+          type="button"
+          aria-label="Fechar tutorial"
+        >
+          ×
+        </button>
+      </div>
+      <video id="tutorial-video" controls playsinline></video>
+      <p id="tutorial-hint" class="muted">
+        Assista ao tutorial até o fim para liberar o download.
+      </p>
+      <a id="download-link" class="primary-button download-link" hidden>
+        Baixar jogo
+      </a>
+    </dialog>
+
+    <footer class="footer">
+      <span class="brand brand-small">MV<span>FPS</span></span>
+      <span>Catálogo oficial</span>
+    </footer>
+  </body>
+</html>
