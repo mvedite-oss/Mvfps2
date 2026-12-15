@@ -1,38 +1,29 @@
 # MV FPS
 
-Catálogo responsivo do jogo MV FPS. O site usa GitHub Pages para hospedagem e
-Supabase para autenticação, banco de dados e armazenamento dos arquivos.
-
-## Configuração do Supabase
-
-1. Crie um projeto no [Supabase](https://supabase.com/).
-2. No **SQL Editor**, execute todo o conteúdo de [`supabase/schema.sql`](supabase/schema.sql).
-3. Em **Authentication → Users**, crie o usuário que será usado no ADM. Não há
-   cadastro público no site.
-4. Copie o UUID desse usuário e execute no SQL Editor, substituindo o valor:
-
-   ```sql
-   insert into public.mvfps_admins (user_id)
-   values ('UUID-DO-USUARIO');
-   ```
-
-5. Em **Project Settings → API**, copie a Project URL e a chave `anon`/publishable.
-   Preencha esses valores em [`config.js`](config.js).
-6. Publique o repositório no GitHub Pages em **Settings → Pages**, escolhendo a
-   branch `main` e a pasta `/ (root)`.
-
-A chave publishable/anon é usada no navegador e não é uma senha. A segurança de
-escrita é aplicada no banco e no Storage pelas políticas RLS definidas no SQL.
-Nunca coloque a `service_role` key no site.
+Catálogo responsivo do jogo MV FPS. As versões e arquivos ficam em GitHub
+Releases; o site lê as publicações diretamente do repositório. Não precisa de
+banco de dados, configuração de chaves ou serviço externo.
 
 ## Publicar uma versão
 
-Abra **ADM**, entre com o usuário criado no Supabase e informe nome, versão,
-arquivo do jogo e vídeo tutorial. Ao publicar, o arquivo e o vídeo são enviados
-ao Storage e os metadados são gravados no banco. Cada publicação cria uma nova
-versão, preservando as anteriores.
+1. Abra [Nova Release](https://github.com/mvedite-oss/Mvfps2/releases/new) com a
+   conta que tem acesso ao repositório.
+2. Crie uma tag para a versão, por exemplo `v1.0.1`, e dê à publicação um nome
+   como `MV FPS v1.0.1`.
+3. Anexe o arquivo do jogo (`.zip`, `.apk`, `.exe`, `.7z` ou `.rar`) e o vídeo
+   tutorial (`.mp4` ou `.webm`).
+4. Publique a Release. Clique em **Atualizar** no catálogo para ver a nova
+   versão junto com as anteriores.
 
-Na página pública, o visitante precisa assistir ao tutorial até o fim para
-liberar o download daquela versão. Para aumentar ou reduzir os limites de
-upload, ajuste `file_size_limit` dos buckets no `supabase/schema.sql` e também
-os limites do plano/projeto no Supabase.
+Na página pública, a pessoa assiste ao vídeo tutorial até o final para liberar
+o download do jogo.
+
+## Painel ADM e hospedagem
+
+O botão **ADM** abre o painel com a senha `360`. O painel direciona para a
+página de Releases do GitHub, onde a publicação é autorizada pela conta que tem
+acesso ao repositório. A senha do painel apenas esconde as instruções; ela não é
+uma proteção de segurança, pois o site é público.
+
+Para hospedar o site, abra **Settings → Pages** neste repositório e selecione a
+branch `main` e a pasta `/ (root)`.

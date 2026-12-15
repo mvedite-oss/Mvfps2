@@ -1,28 +1,26 @@
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-
-const config = window.MVFPS_CONFIG ?? {};
-const isConfigured = Boolean(config.supabaseUrl && config.supabaseAnonKey);
-const supabase = isConfigured
-  ? createClient(config.supabaseUrl, config.supabaseAnonKey)
-  : null;
+const RELEASES_URL =
+  "https://api.github.com/repos/mvedite-oss/Mvfps2/releases?per_page=100";
+const GAME_EXTENSIONS = /\.(zip|apk|exe|7z|rar)$/i;
+const VIDEO_EXTENSIONS = /\.(mp4|webm|m4v|ogv)$/i;
 
 const featured = document.querySelector("#featured-version");
 const versionList = document.querySelector("#version-list");
 const versionCount = document.querySelector("#version-count");
+const refreshButton = document.querySelector("#refresh-catalog");
 const siteStatus = document.querySelector("#site-status");
 const adminToggle = document.querySelector("#admin-toggle");
 const adminPanel = document.querySelector("#admin-panel");
-const loginForm = document.querySelector("#login-form");
-const publishForm = document.querySelector("#publish-form");
-const signOutButton = document.querySelector("#sign-out");
+const adminLogin = document.querySelector("#admin-login");
+const adminInstructions = document.querySelector("#admin-instructions");
 const adminStatus = document.querySelector("#admin-status");
 const tutorialDialog = document.querySelector("#tutorial-dialog");
 const tutorialVideo = document.querySelector("#tutorial-video");
 const tutorialTitle = document.querySelector("#tutorial-title");
 const tutorialHint = document.querySelector("#tutorial-hint");
+const tutorialError = document.querySelector("#tutorial-error");
 const downloadLink = document.querySelector("#download-link");
 
-let currentUser = null;
+const ADM_PASSWORD = "360";
 
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => {
@@ -63,54 +61,71 @@ function showSiteError(message) {
   siteStatus.dataset.kind = "error";
 }
 
-function setAdminMessage(message, kind = "") {
-  adminStatus.textContent = message;
-  adminStatus.dataset.kind = kind;
-}
-
-function publicUrl(bucket, path, download = false) {
-  const options = download ? { download: true } : undefined;
-  return supabase.storage.from(bucket).getPublicUrl(path, options).data.publicUrl;
-}
-
 function openTutorial(version) {
   tutorialVideo.pause();
   tutorialVideo.removeAttribute("src");
   tutorialVideo.load();
+  tutorialError.hidden = true;
+  tutorialError.textContent = "";
   downloadLink.hidden = true;
   downloadLink.removeAttribute("href");
   downloadLink.removeAttribute("download");
   tutorialHint.textContent = "Assista ao tutorial até o fim para liberar o download.";
   tutorialTitle.textContent = `Tutorial ${version.name} ${version.version}`;
-  tutorialVideo.src = publicUrl("tutorial-videos", version.tutorial_path);
-  downloadLink.href = publicUrl("game-files", version.game_path, true);
-  downloadLink.download = version.game_filename;
+  tutorialVideo.src = version.tutorial.browser_download_url;
+  downloadLink.href = version.game.browser_download_url;
+  downloadLink.download = version.game.name;
   tutorialDialog.showModal();
   tutorialVideo.play().catch(() => {
     tutorialHint.textContent = "Pressione play para assistir ao tutorial.";
   });
 }
 
+function getVersion(release) {
+  const game = release.assets.find((asset) =>
+    GAME_EXTENSIONS.test(asset.name),
+  );
+  if (!game) return null;
+
+  const tutorial = release.assets.find((asset) =>
+    VIDEO_EXTENSIONS.test(asset.name),
+  );
+  const version = release.tag_name.replace(/^v/i, "");
+  const releaseName = release.name || "MV FPS";
+  const name = releaseName.replace(/\s+v?\d[\w.-]*$/i, "").trim() || "MV FPS";
+
+  return {
+    id: release.id,
+    name,
+    version,
+    game,
+    tutorial,
+    created_at: release.published_at || release.created_at,
+  };
+}
+
 function renderVersions(versions) {
   versionCount.textContent = `${versions.length} ${versions.length === 1 ? "versão" : "versões"}`;
 
   if (!versions.length) {
-    featured.innerHTML = '<p class="muted">A primeira versão será publicada em breve.</p>';
+    featured.innerHTML = '<p class="muted">A primeira versão será publicada em breve pelo ADM.</p>';
     versionList.innerHTML =
-      '<p class="empty-state">Nenhuma versão publicada ainda.</p>';
+      '<p class="empty-state">Ainda não há versões do jogo publicadas.</p>';
     return;
   }
 
   const latest = versions[0];
   featured.innerHTML = `
-    <button class="hero-cta" type="button" data-version-id="${escapeHtml(latest.id)}">
+    <button class="hero-cta" type="button" data-version-id="${escapeHtml(latest.id)}" ${latest.tutorial ? "" : "disabled"}>
       Instalar agora
     </button>
     <p class="featured-meta">
-      ${escapeHtml(latest.name)} · v${escapeHtml(latest.version)} · ${escapeHtml(formatSize(latest.game_size))}
+      ${escapeHtml(latest.name)} · v${escapeHtml(latest.version)} · ${escapeHtml(formatSize(latest.game.size))}
     </p>
   `;
-  featured.querySelector("button").addEventListener("click", () => openTutorial(latest));
+  if (latest.tutorial) {
+    featured.querySelector("button").addEventListener("click", () => openTutorial(latest));
+  }
 
   versionList.innerHTML = versions
     .map(
@@ -118,14 +133,15 @@ function renderVersions(versions) {
         <article class="version-card">
           <div>
             <h3>${escapeHtml(version.name)} <span>v${escapeHtml(version.version)}</span></h3>
-            <p>${escapeHtml(version.game_filename)} · ${escapeHtml(formatSize(version.game_size))} · ${escapeHtml(formatDate(version.created_at))}</p>
+            <p>${escapeHtml(version.game.name)} · ${escapeHtml(formatSize(version.game.size))} · ${escapeHtml(formatDate(version.created_at))}</p>
           </div>
           <button
             class="download-version"
             type="button"
             data-version-id="${escapeHtml(version.id)}"
+            ${version.tutorial ? "" : "disabled"}
             aria-label="Assistir tutorial e baixar ${escapeHtml(version.name)} versão ${escapeHtml(version.version)}"
-          >Baixar</button>
+          >${version.tutorial ? "Baixar" : "Sem tutorial"}</button>
         </article>
       `,
     )
@@ -134,179 +150,52 @@ function renderVersions(versions) {
   versionList.querySelectorAll("[data-version-id]").forEach((button) => {
     button.addEventListener("click", () => {
       const version = versions.find((item) => item.id === button.dataset.versionId);
-      if (version) openTutorial(version);
+      if (version?.tutorial) openTutorial(version);
     });
   });
 }
 
 async function loadVersions() {
-  const { data, error } = await supabase
-    .from("game_versions")
-    .select(
-      "id, name, version, game_path, game_filename, game_size, tutorial_path, created_at",
-    )
-    .order("created_at", { ascending: false });
-
-  if (error) throw error;
-  renderVersions(data);
-}
-
-async function updateAdminState(user) {
-  currentUser = user;
-  if (!user) {
-    loginForm.hidden = false;
-    publishForm.hidden = true;
-    signOutButton.hidden = true;
-    setAdminMessage("");
-    return;
-  }
-
-  const { data, error } = await supabase
-    .from("mvfps_admins")
-    .select("user_id")
-    .eq("user_id", user.id)
-    .maybeSingle();
-
-  if (error) {
-    loginForm.hidden = false;
-    publishForm.hidden = true;
-    signOutButton.hidden = false;
-    setAdminMessage(`Não foi possível verificar o acesso ADM: ${error.message}`, "error");
-    return;
-  }
-
-  loginForm.hidden = true;
-  signOutButton.hidden = false;
-  publishForm.hidden = !data;
-  setAdminMessage(data ? "Acesso de administrador confirmado." : "Este usuário não tem permissão de ADM.", data ? "success" : "error");
-}
-
-function safeFilename(filename) {
-  const cleaned = filename
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-zA-Z0-9._-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return cleaned || "arquivo";
-}
-
-async function uploadFile(bucket, file, userId) {
-  const path = `${userId}/${crypto.randomUUID()}-${safeFilename(file.name)}`;
-  const { error } = await supabase.storage.from(bucket).upload(path, file, {
-    cacheControl: "3600",
-    contentType: file.type || "application/octet-stream",
-    upsert: false,
+  const response = await fetch(RELEASES_URL, {
+    headers: { Accept: "application/vnd.github+json" },
   });
-  if (error) throw error;
-  return path;
+  if (!response.ok) {
+    throw new Error(
+      response.status === 404
+        ? "O repositório ou o catálogo de versões não está disponível."
+        : `O GitHub respondeu com erro ${response.status}.`,
+    );
+  }
+
+  const releases = await response.json();
+  const versions = releases
+    .filter((release) => !release.draft && !release.prerelease)
+    .map(getVersion)
+    .filter(Boolean);
+  renderVersions(versions);
 }
 
 adminToggle.addEventListener("click", () => {
   const isExpanded = !adminPanel.hidden;
   adminPanel.hidden = isExpanded;
   adminToggle.setAttribute("aria-expanded", String(!isExpanded));
-  if (!isExpanded) adminPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (!isExpanded) {
+    adminPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+    adminLogin.querySelector('input[name="password"]').focus();
+  }
 });
 
-loginForm.addEventListener("submit", async (event) => {
+adminLogin.addEventListener("submit", (event) => {
   event.preventDefault();
-  setAdminMessage("Entrando…");
-  const formData = new FormData(loginForm);
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: formData.get("email"),
-    password: formData.get("password"),
-  });
-
-  if (error) {
-    setAdminMessage(`Não foi possível entrar: ${error.message}`, "error");
+  const password = new FormData(adminLogin).get("password");
+  if (password !== ADM_PASSWORD) {
+    adminStatus.textContent = "Senha incorreta.";
+    adminStatus.dataset.kind = "error";
     return;
   }
 
-  await updateAdminState(data.user);
-});
-
-signOutButton.addEventListener("click", async () => {
-  const { error } = await supabase.auth.signOut();
-  if (error) {
-    setAdminMessage(`Não foi possível sair: ${error.message}`, "error");
-    return;
-  }
-  await updateAdminState(null);
-});
-
-publishForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  if (!currentUser) {
-    setAdminMessage("Entre novamente para publicar uma versão.", "error");
-    return;
-  }
-
-  const formData = new FormData(publishForm);
-  const name = String(formData.get("name")).trim();
-  const version = String(formData.get("version")).trim();
-  const gameFile = formData.get("game");
-  const tutorialFile = formData.get("tutorial");
-  if (!(gameFile instanceof File) || !gameFile.size || !(tutorialFile instanceof File) || !tutorialFile.size) {
-    setAdminMessage("Selecione o arquivo do jogo e o vídeo tutorial.", "error");
-    return;
-  }
-  if (!tutorialFile.type.startsWith("video/")) {
-    setAdminMessage("O tutorial precisa ser um arquivo de vídeo.", "error");
-    return;
-  }
-
-  const submitButton = publishForm.querySelector('button[type="submit"]');
-  submitButton.disabled = true;
-  setAdminMessage("Enviando arquivos… não feche esta página.");
-  const uploaded = [];
-  let published = false;
-  try {
-    const gamePath = await uploadFile("game-files", gameFile, currentUser.id);
-    uploaded.push({ bucket: "game-files", path: gamePath });
-    const tutorialPath = await uploadFile("tutorial-videos", tutorialFile, currentUser.id);
-    uploaded.push({ bucket: "tutorial-videos", path: tutorialPath });
-
-    const { error } = await supabase.from("game_versions").insert({
-      name,
-      version,
-      game_path: gamePath,
-      game_filename: gameFile.name,
-      game_size: gameFile.size,
-      tutorial_path: tutorialPath,
-      tutorial_filename: tutorialFile.name,
-      tutorial_size: tutorialFile.size,
-    });
-    if (error) throw error;
-    published = true;
-
-    publishForm.reset();
-    setAdminMessage("Versão publicada com sucesso.", "success");
-    try {
-      await loadVersions();
-    } catch (refreshError) {
-      setAdminMessage(
-        `Versão publicada, mas o catálogo não atualizou: ${refreshError.message}`,
-        "error",
-      );
-    }
-  } catch (error) {
-    if (uploaded.length && !published) {
-      const cleanupResults = await Promise.all(
-        uploaded.map(({ bucket, path }) =>
-          supabase.storage.from(bucket).remove([path]),
-        ),
-      );
-      const cleanupError = cleanupResults.find((result) => result.error)?.error;
-      const cleanupNote = cleanupError
-        ? ` Os arquivos enviados não puderam ser removidos: ${cleanupError.message}`
-        : "";
-      setAdminMessage(`Falha ao publicar: ${error.message}.${cleanupNote}`, "error");
-    } else if (!published) {
-      setAdminMessage(`Falha ao enviar os arquivos: ${error.message}`, "error");
-    }
-  } finally {
-    submitButton.disabled = false;
-  }
+  adminLogin.hidden = true;
+  adminInstructions.hidden = false;
 });
 
 document.querySelector("#close-tutorial").addEventListener("click", () => {
@@ -319,32 +208,34 @@ tutorialVideo.addEventListener("ended", () => {
   tutorialHint.textContent = "Tutorial concluído. Seu download está liberado.";
 });
 
+tutorialVideo.addEventListener("error", () => {
+  tutorialError.textContent =
+    "Não foi possível reproduzir este vídeo. Publique o tutorial em formato MP4 ou WebM.";
+  tutorialError.hidden = false;
+});
+
 tutorialDialog.addEventListener("close", () => {
   tutorialVideo.pause();
 });
 
-if (!isConfigured) {
-  featured.innerHTML = '<p class="muted">Configure o Supabase para carregar o catálogo.</p>';
-  versionList.innerHTML =
-    '<p class="empty-state">Adicione a URL e a chave publishable do Supabase em config.js para ativar o catálogo.</p>';
-  showSiteError("O site ainda precisa ser conectado ao Supabase. Veja as instruções no README.");
-  loginForm.hidden = true;
-} else {
-  Promise.all([
-    loadVersions().catch((error) => {
-      showSiteError(`Não foi possível carregar o catálogo: ${error.message}`);
-    }),
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (error) throw error;
-      return updateAdminState(data.session?.user ?? null);
-    }),
-  ]).catch((error) => {
-    showSiteError(`Não foi possível conectar ao Supabase: ${error.message}`);
-  });
+refreshButton.addEventListener("click", async () => {
+  refreshButton.disabled = true;
+  refreshButton.textContent = "Atualizando…";
+  siteStatus.textContent = "";
+  delete siteStatus.dataset.kind;
+  try {
+    await loadVersions();
+  } catch (error) {
+    showSiteError(`Não foi possível atualizar o catálogo: ${error.message}`);
+  } finally {
+    refreshButton.disabled = false;
+    refreshButton.textContent = "Atualizar";
+  }
+});
 
-  supabase.auth.onAuthStateChange((_event, session) => {
-    setTimeout(() => {
-      updateAdminState(session?.user ?? null);
-    }, 0);
-  });
-}
+loadVersions().catch((error) => {
+  featured.innerHTML = '<p class="muted">Catálogo indisponível no momento.</p>';
+  versionList.innerHTML =
+    '<p class="empty-state">Não foi possível carregar as versões.</p>';
+  showSiteError(`Não foi possível carregar o catálogo: ${error.message}`);
+});

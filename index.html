@@ -16,7 +16,6 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css" />
-    <script src="config.js"></script>
     <script type="module" src="app.js"></script>
   </head>
   <body>
@@ -43,7 +42,12 @@
             <p class="eyebrow">CATÁLOGO</p>
             <h2 id="versions-title">Todas as versões</h2>
           </div>
-          <span id="version-count" class="version-count"></span>
+          <div class="catalog-actions">
+            <button id="refresh-catalog" class="outline-button" type="button">
+              Atualizar
+            </button>
+            <span id="version-count" class="version-count"></span>
+          </div>
         </div>
         <div id="version-list" class="version-list" aria-live="polite"></div>
       </section>
@@ -54,74 +58,46 @@
             <p class="eyebrow">ÁREA RESTRITA</p>
             <h2>Painel ADM</h2>
           </div>
-          <button id="sign-out" class="outline-button" type="button" hidden>
-            Sair
-          </button>
         </div>
 
-        <form id="login-form" class="admin-card" hidden>
-          <h3>Entrar como administrador</h3>
+        <form id="admin-login" class="admin-card">
+          <h3>Senha do ADM</h3>
           <label>
-            E-mail
-            <input name="email" type="email" autocomplete="username" required />
-          </label>
-          <label>
-            Senha
+            Digite a senha
             <input
               name="password"
               type="password"
-              autocomplete="current-password"
+              inputmode="numeric"
+              autocomplete="off"
               required
             />
           </label>
-          <button class="primary-button" type="submit">Entrar</button>
-        </form>
-
-        <form id="publish-form" class="admin-card" hidden>
-          <h3>Publicar nova versão</h3>
-          <p class="muted">
-            As versões anteriores continuam disponíveis no catálogo.
-          </p>
-          <div class="form-grid">
-            <label>
-              Nome do jogo
-              <input
-                name="name"
-                type="text"
-                maxlength="100"
-                placeholder="MV FPS"
-                required
-              />
-            </label>
-            <label>
-              Versão
-              <input
-                name="version"
-                type="text"
-                maxlength="40"
-                placeholder="1.0.0"
-                required
-              />
-            </label>
-          </div>
-          <label>
-            Arquivo do jogo
-            <input
-              name="game"
-              type="file"
-              accept=".zip,.apk,.exe,.7z,.rar,application/zip,application/vnd.android.package-archive"
-              required
-            />
-          </label>
-          <label>
-            Vídeo tutorial
-            <input name="tutorial" type="file" accept="video/*" required />
-          </label>
-          <button class="primary-button" type="submit">
-            Publicar versão
-          </button>
+          <button class="primary-button" type="submit">Acessar ADM</button>
           <p id="admin-status" class="form-status" role="status"></p>
         </form>
+
+        <div id="admin-instructions" class="admin-card" hidden>
+          <h3>Publicar uma versão</h3>
+          <p>
+            Na página do GitHub, entre na sua conta, crie uma Release, escolha
+            uma tag como <strong>v1.0.1</strong> e anexe o jogo e o tutorial.
+            Depois de publicar, a versão aparece aqui automaticamente.
+          </p>
+          <p class="security-note">
+            A senha abre este painel, mas não protege o site. O GitHub protege
+            a publicação: só quem tem acesso ao repositório pode enviar versões.
+          </p>
+          <a
+            class="primary-button"
+            href="https://github.com/mvedite-oss/Mvfps2/releases/new"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Abrir página para publicar</a>
+          <p class="muted">
+            Use arquivos de jogo .zip, .apk, .exe, .7z ou .rar e um tutorial
+            em vídeo .mp4 ou .webm. As versões antigas continuam no catálogo.
+          </p>
+        </div>
       </section>
 
       <p id="site-status" class="site-status" role="status"></p>
@@ -143,6 +119,7 @@
         </button>
       </div>
       <video id="tutorial-video" controls playsinline></video>
+      <p id="tutorial-error" class="form-status" role="status" hidden></p>
       <p id="tutorial-hint" class="muted">
         Assista ao tutorial até o fim para liberar o download.
       </p>

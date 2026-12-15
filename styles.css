@@ -200,6 +200,15 @@ h1 {
   transform: translateY(-1px);
 }
 
+.hero-cta:disabled,
+.download-version:disabled {
+  border-color: var(--border);
+  background: var(--surface-raised);
+  color: var(--muted);
+  cursor: not-allowed;
+  transform: none;
+}
+
 .featured-meta {
   margin: 14px 0 0;
   color: var(--muted);
@@ -234,6 +243,18 @@ h2 {
   padding-bottom: 6px;
   color: var(--muted);
   font-size: 14px;
+}
+
+.catalog-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.catalog-actions .outline-button {
+  min-height: 36px;
+  padding-inline: 14px;
+  font-size: 13px;
 }
 
 .version-list {
@@ -317,6 +338,20 @@ h2 {
   margin-top: -12px;
   font-size: 14px;
   line-height: 1.6;
+}
+
+.admin-card > p:not(.muted) {
+  margin: 0;
+  color: #d7d9dc;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.admin-card .security-note {
+  padding: 12px 14px;
+  border-left: 2px solid var(--orange);
+  background: rgb(255 112 38 / 7%);
+  color: var(--muted) !important;
 }
 
 .form-grid {
